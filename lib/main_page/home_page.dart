@@ -1,4 +1,9 @@
 import 'dart:async';
+import 'package:banking_app/data/alert_source.dart';
+import 'dart:io' show Platform;
+import 'iphone_alerts_setup_page.dart';
+import 'widget_guide_page.dart';
+import 'package:banking_app/data/handed_in_alerts.dart';
 import 'widget/scanning_view.dart';
 import 'package:banking_app/data/background_scan.dart';
 import 'package:banking_app/data/budget_status.dart';
@@ -23,7 +28,6 @@ import 'package:banking_app/main_page/widget/stream_builder.dart';
 import 'package:banking_app/utilities/snackbar.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
@@ -613,6 +617,57 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  /// On iPhone, until the first bank alert arrives: the app has nothing to
+  /// track without the Shortcuts automation, and someone who closed the
+  /// walkthrough would otherwise be left with an empty app and no reason why.
+  /// Goes away by itself the moment an alert is recorded.
+  Widget _connectAlertsBanner() {
+    if (!Platform.isIOS) return const SizedBox.shrink();
+    return ValueListenableBuilder<bool?>(
+      valueListenable: HandedInAlerts.received,
+      builder: (context, received, _) {
+        // Unknown counts as connected, so it never flashes up and away.
+        if (received ?? true) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Material(
+            color: const Color(0xff5AA5E2),
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const IphoneAlertsSetupPage(),
+                ),
+              ),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                child: Row(
+                  children: [
+                    Icon(Icons.bolt_rounded, color: Colors.white, size: 20),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Connect your bank alerts',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: Colors.white),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   /// The same banner the summary carries, saying the same thing.
   ///
   /// This screen used to report it as a numeral on an unlabelled white glyph
@@ -631,6 +686,9 @@ class _HomePageState extends State<HomePage> {
           onTap: () async {
             await context.push(needsSorting ? '/pending' : '/batchTag');
             await _loadNeedsSorting();
+            // Sorting is where payments become tracked, so this is when the
+            // widget suggestion is most likely to have become due.
+            if (mounted) await WidgetPrompt.maybeShow(context);
           },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
@@ -661,6 +719,14 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     );
+  }
+
+  AppLifecycleListener? _resumeListener;
+
+  @override
+  void dispose() {
+    _resumeListener?.dispose();
+    super.dispose();
   }
 
   @override
@@ -699,7 +765,36 @@ class _HomePageState extends State<HomePage> {
 
     // Asked separately, because the scan is no longer the thing that reports
     // it. Cheap, and it is the one outcome the user has to act on.
-    if (!await Permission.sms.isGranted && mounted) {
+    // The iPhone counterpart of asking for SMS access: once, on a first
+    // launch, show how to have the phone hand bank alerts over.
+    // Read once here so the connect banner knows whether to show.
+    if (Platform.isIOS) await HandedInAlerts.everReceived();
+    if (Platform.isIOS && mounted && !await IphoneAlertsSetupPage.seen()) {
+      await IphoneAlertsSetupPage.markSeen();
+      if (mounted) {
+        unawaited(
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const IphoneAlertsSetupPage()),
+          ),
+        );
+      }
+    } else if (mounted) {
+      // Never stacked on the setup walkthrough: one thing at a time.
+      await WidgetPrompt.maybeShow(context);
+    }
+    {
+      // New payments are picked up when the app comes back to the foreground
+      // (iPhone imports handed-in alerts, Android rescans SMS), so a return
+      // is when the second tracked payment usually lands.
+      _resumeListener ??= AppLifecycleListener(
+        onResume: () => Future.delayed(const Duration(seconds: 3), () {
+          if (mounted) WidgetPrompt.maybeShow(context);
+        }),
+      );
+    }
+
+    if (!await AlertSource.hasAccess() && mounted) {
       snack(
         context,
         'Your SMS is required for the tracking process. Please enable SMS permissions in the app settings.',
@@ -903,10 +998,52 @@ class _HomePageState extends State<HomePage> {
                         _offerToShareFormat();
                         return;
                       }
+                      if (value == 'widgetGuide') {
+                        addWidget(context);
+                        return;
+                      }
+                      if (value == 'iphoneSetup') {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const IphoneAlertsSetupPage(),
+                          ),
+                        );
+                        return;
+                      }
                       _confirmSignOut();
                     },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(
+                    itemBuilder: (_) => [
+                      const PopupMenuItem(
+                        value: 'widgetGuide',
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.widgets_outlined,
+                              size: 19,
+                              color: Colors.black54,
+                            ),
+                            SizedBox(width: 12),
+                            Text('Add home-screen widget'),
+                          ],
+                        ),
+                      ),
+                      if (Platform.isIOS)
+                        const PopupMenuItem(
+                          value: 'iphoneSetup',
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.phone_iphone,
+                                size: 19,
+                                color: Colors.black54,
+                              ),
+                              SizedBox(width: 12),
+                              Text('Bank alerts setup'),
+                            ],
+                          ),
+                        ),
+                      const PopupMenuItem(
                         value: 'reminders',
                         child: Row(
                           children: [
@@ -920,7 +1057,7 @@ class _HomePageState extends State<HomePage> {
                           ],
                         ),
                       ),
-                      PopupMenuItem(
+                      const PopupMenuItem(
                         value: 'format',
                         child: Row(
                           children: [
@@ -934,7 +1071,7 @@ class _HomePageState extends State<HomePage> {
                           ],
                         ),
                       ),
-                      PopupMenuItem(
+                      const PopupMenuItem(
                         value: 'signout',
                         child: Row(
                           children: [
@@ -1048,6 +1185,7 @@ class _HomePageState extends State<HomePage> {
 
                                 return Column(
                                   children: [
+                                    _connectAlertsBanner(),
                                     _sortBanner(),
                                     _statementCard(),
                                     _unseenSummary(),

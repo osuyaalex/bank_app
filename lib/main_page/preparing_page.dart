@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:banking_app/data/alert_source.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -64,6 +65,8 @@ class _PreparingPageState extends State<PreparingPage>
   /// Returns false when the user says no, which is a legitimate answer -- they
   /// can still budget by hand, and the batch screen says what they are missing.
   Future<bool> _ensureSmsAccess() async {
+    // Nothing to ask for on iPhone: see AlertSource.
+    if (!AlertSource.readsInbox) return true;
     try {
       if (await Permission.sms.isGranted) return true;
       final status = await Permission.sms.request();

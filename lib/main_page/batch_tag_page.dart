@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:banking_app/data/alert_source.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -209,7 +210,7 @@ class _BatchTagPageState extends State<BatchTagPage> {
 
   Future<bool> _readSmsPermission() async {
     try {
-      return await Permission.sms.isGranted;
+      return await AlertSource.hasAccess();
     } catch (_) {
       // Assume granted rather than accusing the user of withholding access
       // because a platform call failed.
@@ -502,7 +503,10 @@ class _BatchTagPageState extends State<BatchTagPage> {
     // Nothing on this screen means anything without transactions. Rather than
     // an empty list the user has to interpret, say why it is empty.
     final r = _readability;
-    final nothingReadable = r != null && r.parsed == 0 && _rows.isEmpty;
+    // iPhone has no inbox to measure, so an empty list there is not a sign
+    // the bank is unreadable: alerts simply have not been handed in yet.
+    final nothingReadable = AlertSource.readsInbox &&
+        r != null && r.parsed == 0 && _rows.isEmpty;
     if (!_smsGranted || nothingReadable) {
       return UnreadableSmsView(
         permissionGranted: _smsGranted,

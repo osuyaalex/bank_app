@@ -1,6 +1,8 @@
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/alert_source.dart';
+import '../data/handed_in_alerts.dart';
 import '../data/sms_inbox.dart';
 import '../data/models.dart';
 import '../data/pending_notifications.dart';
@@ -20,6 +22,9 @@ class SmsService{
   /// `type 'bool' is not a subtype of type 'String?'`. The failure was
   /// invisible because it landed in a catch that only printed.
   Future<String?> getSmsMessages() async {
+    // iPhone: no inbox to read, only the alerts Shortcuts has handed in.
+    if (!AlertSource.readsInbox) return _recordHandedIn();
+
     var status = await Permission.sms.status;
     if (!status.isGranted) {
       status = await Permission.sms.request();
@@ -63,61 +68,17 @@ class SmsService{
       final smsBody = message.body;
       if (smsBody == null || smsBody.isEmpty) continue;
 
-      switch (classifyAlert(smsBody)) {
-        case AlertKind.debit:
-        case AlertKind.credit:
-        case AlertKind.charge:
-          final parsed = parseAlert(message.sender ?? '', smsBody);
-          if (parsed == null) break;
-          // Dated from the message where the bank printed none, so an alert
-          // without its own timestamp still lands in the right month.
-          final alert =
-              parsed.occurredAt == null ? parsed.copyWith(occurredAt: when) : parsed;
-          final mirrored = await repo.mirrorLegacyWrite(
-            smsId: message.id!.toString(),
-            alert: alert,
-          );
-          // Filed on its own, into a budget the user has not looked at
-          // since. Recorded so the home screen can say which one, instead of
-          // leaving them to open every category and try to remember what was
-          // there before.
-          //
-          // Guarded by `firstRun` for the same reason the notification below
-          // is: the first scan is a backfill of history, not news, and
-          // marking a hundred of them would light the whole screen on the
-          // one day the user has never seen any of it.
-          if (mirrored != null &&
-              mirrored.status == TxnStatus.labeled &&
-              mirrored.categoryId != null &&
-              !marker.firstRun) {
-            await UnseenActivity.record(
-                mirrored.categoryId!, message.id!.toString());
-          }
-
-          if (mirrored != null && mirrored.status == TxnStatus.pending) {
-            pending++;
-            // Nothing else tells the user an unrecognised transaction is
-            // waiting, so ask -- but only about something that just happened,
-            // and only a few times.
-            //
-            // A first run is a backfill, not news: the user has not been away
-            // from the app, they have just arrived at it, and the batch screen
-            // is where that history gets sorted. Notifying there buried a new
-            // user under one alert per transaction while they were still
-            // onboarding.
-            final isNews = DateTime.now().difference(when) < _newsWindow;
-            if (!marker.firstRun && isNews && alerted < _maxAlertsPerScan) {
-              alerted++;
-              await PendingNotifications.show(
-                mirrored,
-                currencySymbol: await repo.currencySymbol(),
-                quickPicks: await repo.pickerCategories(),
-              );
-            }
-          }
-        case AlertKind.other:
-          break;
-      }
+      final outcome = await _recordOne(
+        repo: repo,
+        id: message.id!.toString(),
+        sender: message.sender ?? '',
+        body: smsBody,
+        when: when,
+        firstRun: marker.firstRun,
+        mayAlert: alerted < _maxAlertsPerScan,
+      );
+      if (outcome.pending) pending++;
+      if (outcome.alerted) alerted++;
     }
 
     // Anything beyond the first few becomes one line instead of a stack.
@@ -143,6 +104,152 @@ class SmsService{
       }
     }
 
+    return null;
+  }
+
+  /// Records one bank alert: parses it, files it, and asks about it if it is
+  /// news nobody has sorted. Shared by the Android inbox scan and the iPhone
+  /// import, so an alert is treated the same whichever way it arrived.
+  ///
+  /// `recorded` is false only when the alert parsed and the write failed, so
+  /// the iPhone import knows to keep it and try again.
+  Future<({bool pending, bool alerted, bool recorded})> _recordOne({
+    required SpendRepository repo,
+    required String id,
+    required String sender,
+    required String body,
+    required DateTime when,
+    required bool firstRun,
+    required bool mayAlert,
+  }) async {
+    const nothing = (pending: false, alerted: false, recorded: true);
+    switch (classifyAlert(body)) {
+      case AlertKind.debit:
+      case AlertKind.credit:
+      case AlertKind.charge:
+        final parsed = parseAlert(sender, body);
+        if (parsed == null) return nothing;
+        // Dated from the message where the bank printed none, so an alert
+        // without its own timestamp still lands in the right month.
+        final alert =
+            parsed.occurredAt == null ? parsed.copyWith(occurredAt: when) : parsed;
+        // Not `mirrorLegacyWrite`: it answers null both for "already counted"
+        // and for "the write failed", and the iPhone import has to tell those
+        // apart -- one is done, the other must stay queued for a retry. The
+        // outcome for the Android scan is unchanged: a failure is still logged
+        // and skipped, never allowed to break the scan.
+        final TransactionRecord? mirrored;
+        try {
+          mirrored = await repo.recordTransaction(
+            smsId: id,
+            alert: alert,
+            map: await repo.counterparties(),
+          );
+        } catch (e) {
+          // ignore: avoid_print
+          print('mirror write failed for $id: $e');
+          return (pending: false, alerted: false, recorded: false);
+        }
+        // Already counted on an earlier run: nothing new, but done.
+        if (mirrored == null) return nothing;
+        // Filed on its own, into a budget the user has not looked at
+        // since. Recorded so the home screen can say which one, instead of
+        // leaving them to open every category and try to remember what was
+        // there before.
+        //
+        // Guarded by `firstRun` for the same reason the notification below
+        // is: the first scan is a backfill of history, not news, and
+        // marking a hundred of them would light the whole screen on the
+        // one day the user has never seen any of it.
+        if (mirrored.status == TxnStatus.labeled &&
+            mirrored.categoryId != null &&
+            !firstRun) {
+          await UnseenActivity.record(mirrored.categoryId!, id);
+        }
+
+        if (mirrored.status != TxnStatus.pending) {
+          return nothing;
+        }
+        // Nothing else tells the user an unrecognised transaction is
+        // waiting, so ask -- but only about something that just happened,
+        // and only a few times.
+        //
+        // A first run is a backfill, not news: the user has not been away
+        // from the app, they have just arrived at it, and the batch screen
+        // is where that history gets sorted. Notifying there buried a new
+        // user under one alert per transaction while they were still
+        // onboarding.
+        final isNews = DateTime.now().difference(when) < _newsWindow;
+        if (!firstRun && isNews && mayAlert) {
+          await PendingNotifications.show(
+            mirrored,
+            currencySymbol: await repo.currencySymbol(),
+            quickPicks: await repo.pickerCategories(),
+          );
+          return (pending: true, alerted: true, recorded: true);
+        }
+        return (pending: true, alerted: false, recorded: true);
+      case AlertKind.other:
+        return nothing;
+    }
+  }
+
+  /// The iPhone counterpart of the inbox scan.
+  ///
+  /// There is no inbox and no "since" marker: the queue holds exactly the
+  /// alerts not yet recorded, each handed in as it arrived. Every one is news,
+  /// so none of the first-run backfill caution applies.
+  Future<String?> _recordHandedIn() async {
+    final messages = await HandedInAlerts.pending();
+    if (messages.isEmpty) return null;
+    // Alerts are arriving, so the setup walkthrough has done its job.
+    await HandedInAlerts.markReceived();
+
+    final repo = SpendRepository();
+    final done = <String>[];
+    var pending = 0;
+    var alerted = 0;
+
+    for (final m in messages) {
+      final outcome = await _recordOne(
+        repo: repo,
+        id: m.id,
+        sender: m.sender,
+        body: m.body,
+        when: m.receivedAt ?? DateTime.now(),
+        firstRun: false,
+        mayAlert: alerted < _maxAlertsPerScan,
+      );
+      if (outcome.pending) pending++;
+      if (outcome.alerted) alerted++;
+      // A failed write stays queued for the next import.
+      if (outcome.recorded) done.add(m.id);
+    }
+
+    if (pending > alerted && alerted > 0) {
+      await PendingNotifications.showBacklog(pending - alerted);
+    }
+    // Totals first: they are what the user sees, and must not wait on the
+    // queue being tidied.
+    try {
+      await repo.rebuildCurrentMonthTotals();
+    } catch (e) {
+      // ignore: avoid_print
+      print('Totals rebuild after import failed: $e');
+    }
+
+    // If this fails the alerts are simply offered again next time. Writes are
+    // keyed by alert id, so that re-records the same entries rather than
+    // counting anything twice.
+    try {
+      await HandedInAlerts.remove(done);
+    } catch (e) {
+      // ignore: avoid_print
+      print('Clearing recorded alerts failed: $e');
+    }
+    // ignore: avoid_print
+    print('IMPORT: ${messages.length} handed in, ${done.length} recorded, '
+        '$pending pending, $alerted alerted');
     return null;
   }
 
