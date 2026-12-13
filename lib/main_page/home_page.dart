@@ -4,7 +4,6 @@ import 'dart:io' show Platform;
 import 'iphone_alerts_setup_page.dart';
 import 'widget_guide_page.dart';
 import 'package:banking_app/data/handed_in_alerts.dart';
-import 'iphone_alerts_test_page.dart';
 import 'widget/scanning_view.dart';
 import 'package:banking_app/data/background_scan.dart';
 import 'package:banking_app/data/budget_status.dart';
@@ -1012,15 +1011,6 @@ class _HomePageState extends State<HomePage> {
                         );
                         return;
                       }
-                      if (value == 'iphoneAlerts') {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const IphoneAlertsTestPage(),
-                          ),
-                        );
-                        return;
-                      }
                       _confirmSignOut();
                     },
                     itemBuilder: (_) => [
@@ -1050,21 +1040,6 @@ class _HomePageState extends State<HomePage> {
                               ),
                               SizedBox(width: 12),
                               Text('Bank alerts setup'),
-                            ],
-                          ),
-                        ),
-                      if (Platform.isIOS)
-                        const PopupMenuItem(
-                          value: 'iphoneAlerts',
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.sms_outlined,
-                                size: 19,
-                                color: Colors.black54,
-                              ),
-                              SizedBox(width: 12),
-                              Text('iPhone alerts (test)'),
                             ],
                           ),
                         ),
