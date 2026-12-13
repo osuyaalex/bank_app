@@ -43,6 +43,14 @@ enum AlertInbox {
   /// A runaway automation must not grow this forever.
   static let capacity = 500
 
+  /// Posted whenever an alert is queued, so an app that is already open can
+  /// record it straight away. Opening the app checks the queue too, but an
+  /// automation can finish *after* the app came to the front -- or run while
+  /// the user is in it -- and then nothing would look again until the next
+  /// time the app was reopened. A Darwin notification reaches the app from
+  /// any process: the Shortcuts action and the share extension alike.
+  static let queuedNotification = "com.example.bankingApp.alertQueued"
+
   private static var defaults: UserDefaults {
     moveOutOfAppStorageOnce()
     return AppGroup.defaults
@@ -62,6 +70,9 @@ enum AlertInbox {
     queue.append(alert)
     if queue.count > capacity { queue.removeFirst(queue.count - capacity) }
     save(queue)
+    CFNotificationCenterPostNotification(
+      CFNotificationCenterGetDarwinNotifyCenter(),
+      CFNotificationName(queuedNotification as CFString), nil, nil, true)
   }
 
   /// Removes the alerts the app has finished recording.

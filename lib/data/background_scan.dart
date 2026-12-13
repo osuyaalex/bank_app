@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../firebase network/sms_service.dart';
 import 'alert_source.dart';
+import 'handed_in_alerts.dart';
 
 /// Reads the inbox once per app session, without anything waiting on it.
 ///
@@ -45,25 +46,42 @@ class BackgroundScan {
       // On iPhone, alerts are handed in while the app is in the background,
       // so coming back to it is when there is something new to record.
       _resumeListener ??= AppLifecycleListener(onResume: () => unawaited(_run()));
+      // And while it is open, the moment one is queued.
+      HandedInAlerts.listen(() => unawaited(_run()));
     }
   }
 
   static AppLifecycleListener? _resumeListener;
 
-  /// The run in progress, so a resume during a scan joins it instead of
-  /// starting a second one over the same alerts.
+  /// The run in progress, so a resume during a scan never starts a second
+  /// one over the same alerts.
   static Future<void>? _inFlight;
 
-  static Future<void> _run() => _inFlight ??= () async {
-        try {
+  /// Set when something asks for a run while one is already going. The run
+  /// in progress may have read the queue before the newest alert landed, so
+  /// joining it is not enough: it goes round once more when it finishes.
+  static bool _runAgain = false;
+
+  static Future<void> _run() {
+    final running = _inFlight;
+    if (running != null) {
+      _runAgain = true;
+      return running;
+    }
+    return _inFlight = () async {
+      try {
+        do {
+          _runAgain = false;
           _lastResult = await SmsService().getSmsMessages();
-        } catch (e) {
-          // ignore: avoid_print
-          print('Background scan failed: $e');
-        } finally {
-          _inFlight = null;
-        }
-      }();
+        } while (_runAgain);
+      } catch (e) {
+        // ignore: avoid_print
+        print('Background scan failed: $e');
+      } finally {
+        _inFlight = null;
+      }
+    }();
+  }
 
   /// Allows a fresh scan, after a sign-out or a granted permission.
   static void reset() {
@@ -71,5 +89,6 @@ class BackgroundScan {
     _lastResult = null;
     _resumeListener?.dispose();
     _resumeListener = null;
+    if (!AlertSource.readsInbox) HandedInAlerts.listen(null);
   }
 }

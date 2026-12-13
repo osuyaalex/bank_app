@@ -60,6 +60,17 @@ class HandedInAlerts {
     } catch (_) {/* asked once more at worst */}
   }
 
+  /// Calls [onQueued] whenever an alert is queued while the app is open, so
+  /// it can be recorded without waiting for the app to be reopened. Null
+  /// stops listening.
+  static void listen(void Function()? onQueued) {
+    _channel.setMethodCallHandler(onQueued == null
+        ? null
+        : (call) async {
+            if (call.method == 'alertsQueued') onQueued();
+          });
+  }
+
   /// Takes recorded alerts off the queue. [ids] are as [pending] gave them.
   static Future<void> remove(Iterable<String> ids) async {
     final native = [

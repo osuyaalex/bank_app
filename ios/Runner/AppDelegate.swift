@@ -22,9 +22,24 @@ import WidgetKit
 /// Lets Dart collect the alerts that Shortcuts handed in while it wasn't running.
 enum AlertInboxChannel {
   static let name = "bankal/ios_alerts"
+  private static var channel: FlutterMethodChannel?
 
   static func register(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(name: name, binaryMessenger: messenger)
+    Self.channel = channel
+
+    // An alert queued while the app is open -- by the Shortcuts action or the
+    // share extension -- is passed straight to Dart to record. iOS only
+    // delivers this while the app is running; one queued while it is closed
+    // is picked up when it next opens.
+    CFNotificationCenterAddObserver(
+      CFNotificationCenterGetDarwinNotifyCenter(), nil,
+      { _, _, _, _, _ in
+        DispatchQueue.main.async {
+          AlertInboxChannel.channel?.invokeMethod("alertsQueued", arguments: nil)
+        }
+      },
+      AlertInbox.queuedNotification as CFString, nil, .deliverImmediately)
     channel.setMethodCallHandler { call, result in
       switch call.method {
       case "pending":
