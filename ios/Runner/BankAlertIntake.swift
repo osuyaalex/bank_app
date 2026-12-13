@@ -74,11 +74,13 @@ struct AddBankAlertIntent: AppIntent {
   @Parameter(title: "Sender", description: "Who sent it, for example GTBank.")
   var sender: String?
 
-  func perform() async throws -> some IntentResult & ProvidesDialog {
+  /// Finishes without a dialog. A result dialog waits for the user to tap
+  /// Done, and while it is open Shortcuts holds every later run behind it --
+  /// so a burst of bank texts would sit unrecorded until someone noticed.
+  func perform() async throws -> some IntentResult {
     let body = message.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !body.isEmpty else {
-      return .result(dialog: "That message was empty, so BankAl skipped it.")
-    }
+    // An empty message is not an alert; there is nobody to tell.
+    guard !body.isEmpty else { return .result() }
     AlertInbox.append(
       IncomingAlert(
         id: UUID(),
@@ -87,7 +89,7 @@ struct AddBankAlertIntent: AppIntent {
         receivedAt: Date()
       )
     )
-    return .result(dialog: "Saved to BankAl.")
+    return .result()
   }
 }
 

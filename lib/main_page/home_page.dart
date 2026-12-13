@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:banking_app/data/alert_source.dart';
 import 'dart:io' show Platform;
+import 'iphone_alerts_setup_page.dart';
 import 'iphone_alerts_test_page.dart';
 import 'widget/scanning_view.dart';
 import 'package:banking_app/data/background_scan.dart';
@@ -702,6 +703,17 @@ class _HomePageState extends State<HomePage> {
 
     // Asked separately, because the scan is no longer the thing that reports
     // it. Cheap, and it is the one outcome the user has to act on.
+    // The iPhone counterpart of asking for SMS access: once, on a first
+    // launch, show how to have the phone hand bank alerts over.
+    if (Platform.isIOS && mounted && !await IphoneAlertsSetupPage.seen()) {
+      await IphoneAlertsSetupPage.markSeen();
+      if (mounted) {
+        unawaited(Navigator.push(context, MaterialPageRoute(
+          builder: (_) => const IphoneAlertsSetupPage(),
+        )));
+      }
+    }
+
     if (!await AlertSource.hasAccess() && mounted) {
       snack(
         context,
@@ -906,6 +918,12 @@ class _HomePageState extends State<HomePage> {
                         _offerToShareFormat();
                         return;
                       }
+                      if (value == 'iphoneSetup') {
+                        Navigator.push(context, MaterialPageRoute(
+                          builder: (_) => const IphoneAlertsSetupPage(),
+                        ));
+                        return;
+                      }
                       if (value == 'iphoneAlerts') {
                         Navigator.push(context, MaterialPageRoute(
                           builder: (_) => const IphoneAlertsTestPage(),
@@ -915,6 +933,21 @@ class _HomePageState extends State<HomePage> {
                       _confirmSignOut();
                     },
                     itemBuilder: (_) => [
+                      if (Platform.isIOS)
+                        const PopupMenuItem(
+                          value: 'iphoneSetup',
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.phone_iphone,
+                                size: 19,
+                                color: Colors.black54,
+                              ),
+                              SizedBox(width: 12),
+                              Text('Bank alerts setup'),
+                            ],
+                          ),
+                        ),
                       if (Platform.isIOS)
                         const PopupMenuItem(
                           value: 'iphoneAlerts',

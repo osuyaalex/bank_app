@@ -7,6 +7,7 @@ import 'package:banking_app/root_page.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
@@ -76,7 +77,11 @@ void main() async{
   await FirebaseAppCheck.instance.activate(
     webProvider: ReCaptchaV3Provider('recaptcha-v3-site-key'),
     androidProvider: AndroidProvider.debug,
-    appleProvider: AppleProvider.appAttest,
+    // App Attest only works on a real iPhone, so on the simulator every
+    // check failed. Debug builds use Firebase's debug provider instead, which
+    // prints a token to register under App Check in the Firebase console.
+    // Release builds are unchanged.
+    appleProvider: kDebugMode ? AppleProvider.debug : AppleProvider.appAttest,
   );
   await FirebaseApi().initNotifications();
   Workmanager().initialize(callbackDispatcher);
