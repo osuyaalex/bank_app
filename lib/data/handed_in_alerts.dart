@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'migration.dart' show InboxMessage;
 
@@ -27,6 +29,35 @@ class HandedInAlerts {
               m['receivedAt'] as int? ?? 0),
         ),
     ];
+  }
+
+  static const _everReceivedKey = 'iphoneAlertEverReceived';
+
+  /// Whether an alert has ever been handed in on this phone -- the sign that
+  /// the Shortcuts automation is set up, so nobody needs showing how.
+  static Future<bool> everReceived() async {
+    bool value;
+    try {
+      value = (await SharedPreferences.getInstance()).getBool(_everReceivedKey) ??
+          false;
+    } catch (_) {
+      value = false;
+    }
+    received.value = value;
+    return value;
+  }
+
+  /// The same answer, for screens that should change the moment it does --
+  /// the home banner disappears when the first alert arrives. Null until
+  /// [everReceived] has been read once.
+  static final received = ValueNotifier<bool?>(null);
+
+  static Future<void> markReceived() async {
+    received.value = true;
+    try {
+      await (await SharedPreferences.getInstance())
+          .setBool(_everReceivedKey, true);
+    } catch (_) {/* asked once more at worst */}
   }
 
   /// Takes recorded alerts off the queue. [ids] are as [pending] gave them.

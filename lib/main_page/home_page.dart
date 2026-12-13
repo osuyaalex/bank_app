@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:banking_app/data/alert_source.dart';
 import 'dart:io' show Platform;
 import 'iphone_alerts_setup_page.dart';
+import 'package:banking_app/data/handed_in_alerts.dart';
 import 'iphone_alerts_test_page.dart';
 import 'widget/scanning_view.dart';
 import 'package:banking_app/data/background_scan.dart';
@@ -617,6 +618,54 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  /// On iPhone, until the first bank alert arrives: the app has nothing to
+  /// track without the Shortcuts automation, and someone who closed the
+  /// walkthrough would otherwise be left with an empty app and no reason why.
+  /// Goes away by itself the moment an alert is recorded.
+  Widget _connectAlertsBanner() {
+    if (!Platform.isIOS) return const SizedBox.shrink();
+    return ValueListenableBuilder<bool?>(
+      valueListenable: HandedInAlerts.received,
+      builder: (context, received, _) {
+        // Unknown counts as connected, so it never flashes up and away.
+        if (received ?? true) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Material(
+            color: const Color(0xff5AA5E2),
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => Navigator.push(context, MaterialPageRoute(
+                builder: (_) => const IphoneAlertsSetupPage(),
+              )),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                child: Row(
+                  children: [
+                    Icon(Icons.bolt_rounded, color: Colors.white, size: 20),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Connect your bank alerts',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: Colors.white),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   /// The same banner the summary carries, saying the same thing.
   ///
   /// This screen used to report it as a numeral on an unlabelled white glyph
@@ -705,6 +754,8 @@ class _HomePageState extends State<HomePage> {
     // it. Cheap, and it is the one outcome the user has to act on.
     // The iPhone counterpart of asking for SMS access: once, on a first
     // launch, show how to have the phone hand bank alerts over.
+    // Read once here so the connect banner knows whether to show.
+    if (Platform.isIOS) await HandedInAlerts.everReceived();
     if (Platform.isIOS && mounted && !await IphoneAlertsSetupPage.seen()) {
       await IphoneAlertsSetupPage.markSeen();
       if (mounted) {
@@ -1105,6 +1156,7 @@ class _HomePageState extends State<HomePage> {
 
                                 return Column(
                                   children: [
+                                    _connectAlertsBanner(),
                                     _sortBanner(),
                                     _statementCard(),
                                     _unseenSummary(),

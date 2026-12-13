@@ -202,6 +202,8 @@ class SmsService{
   Future<String?> _recordHandedIn() async {
     final messages = await HandedInAlerts.pending();
     if (messages.isEmpty) return null;
+    // Alerts are arriving, so the setup walkthrough has done its job.
+    await HandedInAlerts.markReceived();
 
     final repo = SpendRepository();
     final done = <String>[];
