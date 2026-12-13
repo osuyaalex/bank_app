@@ -15,6 +15,7 @@
 		3EC8A70432AA0E46041FD214 /* BankAlWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F76A4C4B8C7288C2288D73F /* BankAlWidget.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		75243D390AEE7E0B11C7F5F6 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37A1689AB2C50A94171EFF35 /* WidgetSnapshot.swift */; };
+		7730279E902702D390C32CEB /* ShareAlert.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 72E09B9D4C035A9B6D170561 /* ShareAlert.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		84045BD7AB7B39A85C5AB5D6 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08004243A7EC91B0D94024E3 /* AppGroup.swift */; };
 		8A04B09B7E57A6F5F63C4B17 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 344C5B58366DF5A19F3C823D /* GoogleService-Info.plist */; };
@@ -22,9 +23,12 @@
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		9CD29B2BF99F9B104B023B20 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 696AF0253860E8CFD1CBC439 /* Foundation.framework */; };
+		9DD86E4B6054F74512BFDC1A /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08004243A7EC91B0D94024E3 /* AppGroup.swift */; };
 		B4A1E0012F00000000000002 /* BankAlertIntake.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4A1E0012F00000000000001 /* BankAlertIntake.swift */; };
+		CFBB8D7604C6AD168078C59E /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F08D565F00CCA6A6166FB223 /* ShareViewController.swift */; };
 		DF20AAC812D3DF39CB48E080 /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 20F4D46E904BD70C03132BD9 /* Pods_RunnerTests.framework */; };
 		E21C48094C84D8C2CC8B0C6F /* BankAlWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = EBDDC133C158066BF9073EF3 /* BankAlWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		EFDBD6CFBE78AB13D3F3F60B /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 696AF0253860E8CFD1CBC439 /* Foundation.framework */; };
 		F017EF356AEBC8012E702402 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37A1689AB2C50A94171EFF35 /* WidgetSnapshot.swift */; };
 /* End PBXBuildFile section */
 
@@ -43,6 +47,13 @@
 			remoteGlobalIDString = 123DB8E21C40B3F9D6CBD7CB;
 			remoteInfo = BankAlWidget;
 		};
+		CE12DFD58783C95DA0B8BEA5 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 20AF7DA9858DA034781C615C;
+			remoteInfo = ShareAlert;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -53,6 +64,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				E21C48094C84D8C2CC8B0C6F /* BankAlWidget.appex in Embed Foundation Extensions */,
+				7730279E902702D390C32CEB /* ShareAlert.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -85,6 +97,7 @@
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
 		42CC95E63CA3DBBD5E310C39 /* Extension.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Flutter/Extension.xcconfig; sourceTree = "<group>"; };
 		696AF0253860E8CFD1CBC439 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		72E09B9D4C035A9B6D170561 /* ShareAlert.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShareAlert.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
@@ -99,12 +112,15 @@
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AC0555E55BC78A9DD76E6BE3 /* ShareAlert.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = ShareAlert.entitlements; sourceTree = "<group>"; };
 		B4A1E0012F00000000000001 /* BankAlertIntake.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BankAlertIntake.swift; sourceTree = "<group>"; };
 		B99F11CA2744C378AFE068D4 /* Pods-RunnerTests.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.profile.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.profile.xcconfig"; sourceTree = "<group>"; };
 		BBADD786A2E7411EFD768861 /* Runner.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		D138B7180806DE256C1AD8B8 /* Pods-Runner.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.debug.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"; sourceTree = "<group>"; };
 		D7C918605159808CC09A61AF /* Pods-RunnerTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.release.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.release.xcconfig"; sourceTree = "<group>"; };
 		EBDDC133C158066BF9073EF3 /* BankAlWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BankAlWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F08D565F00CCA6A6166FB223 /* ShareViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		F389E38D3C2012D27481FCC5 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -122,6 +138,14 @@
 			files = (
 				78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */,
 				36B40DE67E5C8B6A1D0D8CAC /* Pods_Runner.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DB8E85C8D812296CDDD0404A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EFDBD6CFBE78AB13D3F3F60B /* Foundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -156,6 +180,17 @@
 				331C807B294A618700263BE5 /* RunnerTests.swift */,
 			);
 			path = RunnerTests;
+			sourceTree = "<group>";
+		};
+		522D294C086BA5E8E9390B57 /* ShareAlert */ = {
+			isa = PBXGroup;
+			children = (
+				F08D565F00CCA6A6166FB223 /* ShareViewController.swift */,
+				F389E38D3C2012D27481FCC5 /* Info.plist */,
+				AC0555E55BC78A9DD76E6BE3 /* ShareAlert.entitlements */,
+			);
+			name = ShareAlert;
+			path = ShareAlert;
 			sourceTree = "<group>";
 		};
 		5DB9BFAC02A30DE7E4552102 /* BankAlWidget */ = {
@@ -202,6 +237,7 @@
 				FE04CA16A78B09DEEC329D1A /* Frameworks */,
 				D2A2C542778E303E5963ABCA /* Shared */,
 				5DB9BFAC02A30DE7E4552102 /* BankAlWidget */,
+				522D294C086BA5E8E9390B57 /* ShareAlert */,
 			);
 			sourceTree = "<group>";
 		};
@@ -211,6 +247,7 @@
 				97C146EE1CF9000F007C117D /* Runner.app */,
 				331C8081294A63A400263BE5 /* RunnerTests.xctest */,
 				EBDDC133C158066BF9073EF3 /* BankAlWidget.appex */,
+				72E09B9D4C035A9B6D170561 /* ShareAlert.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -272,6 +309,23 @@
 			productReference = EBDDC133C158066BF9073EF3 /* BankAlWidget.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		20AF7DA9858DA034781C615C /* ShareAlert */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1C5FC518F1F19F68D48FC52D /* Build configuration list for PBXNativeTarget "ShareAlert" */;
+			buildPhases = (
+				837633C3E8CF107FDD96D4B4 /* Sources */,
+				DB8E85C8D812296CDDD0404A /* Frameworks */,
+				FCA95BDE93C5A008D2EA0980 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ShareAlert;
+			productName = ShareAlert;
+			productReference = 72E09B9D4C035A9B6D170561 /* ShareAlert.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		331C8080294A63A400263BE5 /* RunnerTests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 331C8087294A63A400263BE5 /* Build configuration list for PBXNativeTarget "RunnerTests" */;
@@ -310,6 +364,7 @@
 			);
 			dependencies = (
 				1E7D284FF02E1853E9248D30 /* PBXTargetDependency */,
+				A8AFAF715D27859EEE62F30A /* PBXTargetDependency */,
 			);
 			name = Runner;
 			packageProductDependencies = (
@@ -358,6 +413,7 @@
 				97C146ED1CF9000F007C117D /* Runner */,
 				331C8080294A63A400263BE5 /* RunnerTests */,
 				123DB8E21C40B3F9D6CBD7CB /* BankAlWidget */,
+				20AF7DA9858DA034781C615C /* ShareAlert */,
 			);
 		};
 /* End PBXProject section */
@@ -383,6 +439,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		C473A4804BDB2A2588515329 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FCA95BDE93C5A008D2EA0980 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -522,6 +585,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		837633C3E8CF107FDD96D4B4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CFBB8D7604C6AD168078C59E /* ShareViewController.swift in Sources */,
+				9DD86E4B6054F74512BFDC1A /* AppGroup.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		97C146EA1CF9000F007C117D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -547,6 +619,12 @@
 			isa = PBXTargetDependency;
 			target = 97C146ED1CF9000F007C117D /* Runner */;
 			targetProxy = 331C8085294A63A400263BE5 /* PBXContainerItemProxy */;
+		};
+		A8AFAF715D27859EEE62F30A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = ShareAlert;
+			target = 20AF7DA9858DA034781C615C /* ShareAlert */;
+			targetProxy = CE12DFD58783C95DA0B8BEA5 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -717,6 +795,56 @@
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
+		};
+		411BA2C321A07CAC42A0A2E5 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 42CC95E63CA3DBBD5E310C39 /* Extension.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = ShareAlert/ShareAlert.entitlements;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ShareAlert/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.bankingApp.ShareAlert;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Profile;
+		};
+		48E37DE1D31940F234C08350 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 42CC95E63CA3DBBD5E310C39 /* Extension.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = ShareAlert/ShareAlert.entitlements;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ShareAlert/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.bankingApp.ShareAlert;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
 		};
 		67CC2BF26D6B3782913B7366 /* Profile */ = {
 			isa = XCBuildConfiguration;
@@ -899,6 +1027,30 @@
 			};
 			name = Release;
 		};
+		C7457EB2CE2F249E25DBAEA9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 42CC95E63CA3DBBD5E310C39 /* Extension.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = ShareAlert/ShareAlert.entitlements;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ShareAlert/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.bankingApp.ShareAlert;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 		D4DD4DFBEA2201E870FE663A /* Release */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 42CC95E63CA3DBBD5E310C39 /* Extension.xcconfig */;
@@ -927,6 +1079,16 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		1C5FC518F1F19F68D48FC52D /* Build configuration list for PBXNativeTarget "ShareAlert" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				48E37DE1D31940F234C08350 /* Release */,
+				C7457EB2CE2F249E25DBAEA9 /* Debug */,
+				411BA2C321A07CAC42A0A2E5 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		331C8087294A63A400263BE5 /* Build configuration list for PBXNativeTarget "RunnerTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
