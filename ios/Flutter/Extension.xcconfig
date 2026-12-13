@@ -1,0 +1,6 @@
+// Base settings for the app extensions (widget, share). Only Flutter's
+// generated values -- chiefly FLUTTER_BUILD_NAME/NUMBER, so each extension's
+// version matches the app's, which the App Store requires. Deliberately not
+// the Runner xcconfigs: those pull in the CocoaPods settings, and the
+// extensions link no pods.
+#include "Generated.xcconfig"

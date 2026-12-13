@@ -30,7 +30,6 @@ import 'package:banking_app/data/alert_source.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:permission_handler/permission_handler.dart';
 
 import '../data/category_catalogue.dart';
 import '../data/migration_plan.dart';

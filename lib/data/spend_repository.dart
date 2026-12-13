@@ -14,6 +14,7 @@ import 'sms_inbox.dart';
 import 'models.dart';
 import 'reversal.dart';
 import 'pending_notifications.dart';
+import 'widget_bridge.dart';
 
 /// Reads and writes the per-user schema under `Users/{uid}`.
 class SpendRepository {
@@ -438,6 +439,28 @@ class SpendRepository {
   Future<int> pendingCount({String? monthKey}) async =>
       (await pendingTransactions(monthKey: monthKey)).length;
 
+  /// Payments filed into a budget this month -- "tracked", from the user's
+  /// side. Used to judge when someone is using the app enough for a nudge
+  /// (the home-screen widget suggestion) to be welcome rather than noise.
+  Future<int> trackedCount({String? monthKey}) async {
+    final snap = await monthRef(monthKey ?? monthKeyOf(DateTime.now()))
+        .collection('transactions')
+        .where('status', isEqualTo: TxnStatus.labeled.name)
+        .count()
+        .get();
+    return snap.count ?? 0;
+  }
+
+  /// This month's spend and total budget, as the derived totals have them.
+  Future<({double spent, double budget})> monthFigures() async {
+    final data =
+        (await monthRef(monthKeyOf(DateTime.now())).get()).data() ?? const {};
+    double sum(Object? m) => Map<String, dynamic>.from((m as Map?) ?? const {})
+        .values
+        .fold<double>(0, (t, v) => t + ((v as num?)?.toDouble() ?? 0));
+    return (spent: sum(data['spend']), budget: sum(data['budgets']));
+  }
+
   /// Live count of transactions still awaiting an answer.
   ///
   /// A read-once count goes stale the moment one is sorted on another screen,
@@ -586,9 +609,27 @@ class SpendRepository {
     final todayByCategory = <String, double>{};
     var monthTotal = 0.0;
     var charges = 0.0;
+    // The most recent payment out, for the iPhone widget's "last payment".
+    ({String name, double amount, DateTime at})? lastPayment;
 
     for (final d in snap.docs) {
       final m = d.data();
+
+      if (m['kind'] == AlertKind.debit.name && m['isReversal'] != true) {
+        final at = DateTime.tryParse(m['occurredAt'] ?? '');
+        final amount = (m['amount'] as num?)?.toDouble();
+        if (at != null &&
+            amount != null &&
+            (lastPayment == null || at.isAfter(lastPayment.at))) {
+          final key = (m['counterpartyKey'] as String?) ?? '';
+          final narration = (m['narration'] as String?) ?? '';
+          lastPayment = (
+            name: WidgetBridge.displayName(key.isNotEmpty ? key : narration),
+            amount: amount,
+            at: at,
+          );
+        }
+      }
 
       // Bank fees, summed here rather than only accumulated as they arrive,
       // so a reversed fee and a re-delivered alert both come out right.
@@ -636,7 +677,34 @@ class SpendRepository {
     await monthRef(key)
         .set({'spend': byCategory, 'charges': charges}, SetOptions(merge: true));
     await _warnOnNewlyOverBudget(key, byCategory);
+    await _publishToWidget(key, monthTotal, lastPayment);
     return monthTotal;
+  }
+
+  /// Sends the month's figures to the iPhone widget. Never throws: a widget
+  /// that falls behind must not take a totals rebuild down with it.
+  Future<void> _publishToWidget(
+    String monthKey,
+    double spent,
+    ({String name, double amount, DateTime at})? lastPayment,
+  ) async {
+    try {
+      final data = (await monthRef(monthKey).get()).data() ?? const {};
+      final budgets = Map<String, dynamic>.from(data['budgets'] ?? const {});
+      final budget = budgets.values
+          .fold<double>(0, (sum, v) => sum + ((v as num?)?.toDouble() ?? 0));
+      await WidgetBridge.publish(
+        monthName: DateFormat.MMMM().format(DateTime.now()),
+        spent: spent,
+        budget: budget,
+        currency: await currencySymbol(),
+        pending: await pendingCount(monthKey: monthKey),
+        lastPayment: lastPayment,
+      );
+    } catch (e) {
+      // ignore: avoid_print
+      print('Widget publish failed: $e');
+    }
   }
 
   /// Notifies about categories that have just gone past their budget.

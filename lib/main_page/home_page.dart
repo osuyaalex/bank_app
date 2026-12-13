@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:banking_app/data/alert_source.dart';
 import 'dart:io' show Platform;
 import 'iphone_alerts_setup_page.dart';
+import 'widget_guide_page.dart';
 import 'package:banking_app/data/handed_in_alerts.dart';
 import 'iphone_alerts_test_page.dart';
 import 'widget/scanning_view.dart';
@@ -28,7 +29,6 @@ import 'package:banking_app/main_page/widget/stream_builder.dart';
 import 'package:banking_app/utilities/snackbar.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
@@ -636,9 +636,12 @@ class _HomePageState extends State<HomePage> {
             borderRadius: BorderRadius.circular(14),
             child: InkWell(
               borderRadius: BorderRadius.circular(14),
-              onTap: () => Navigator.push(context, MaterialPageRoute(
-                builder: (_) => const IphoneAlertsSetupPage(),
-              )),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const IphoneAlertsSetupPage(),
+                ),
+              ),
               child: const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16, vertical: 13),
                 child: Row(
@@ -684,6 +687,9 @@ class _HomePageState extends State<HomePage> {
           onTap: () async {
             await context.push(needsSorting ? '/pending' : '/batchTag');
             await _loadNeedsSorting();
+            // Sorting is where payments become tracked, so this is when the
+            // widget suggestion is most likely to have become due.
+            if (mounted) await WidgetPrompt.maybeShow(context);
           },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
@@ -714,6 +720,14 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     );
+  }
+
+  AppLifecycleListener? _resumeListener;
+
+  @override
+  void dispose() {
+    _resumeListener?.dispose();
+    super.dispose();
   }
 
   @override
@@ -759,10 +773,26 @@ class _HomePageState extends State<HomePage> {
     if (Platform.isIOS && mounted && !await IphoneAlertsSetupPage.seen()) {
       await IphoneAlertsSetupPage.markSeen();
       if (mounted) {
-        unawaited(Navigator.push(context, MaterialPageRoute(
-          builder: (_) => const IphoneAlertsSetupPage(),
-        )));
+        unawaited(
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const IphoneAlertsSetupPage()),
+          ),
+        );
       }
+    } else if (mounted) {
+      // Never stacked on the setup walkthrough: one thing at a time.
+      await WidgetPrompt.maybeShow(context);
+    }
+    {
+      // New payments are picked up when the app comes back to the foreground
+      // (iPhone imports handed-in alerts, Android rescans SMS), so a return
+      // is when the second tracked payment usually lands.
+      _resumeListener ??= AppLifecycleListener(
+        onResume: () => Future.delayed(const Duration(seconds: 3), () {
+          if (mounted) WidgetPrompt.maybeShow(context);
+        }),
+      );
     }
 
     if (!await AlertSource.hasAccess() && mounted) {
@@ -969,21 +999,45 @@ class _HomePageState extends State<HomePage> {
                         _offerToShareFormat();
                         return;
                       }
+                      if (value == 'widgetGuide') {
+                        addWidget(context);
+                        return;
+                      }
                       if (value == 'iphoneSetup') {
-                        Navigator.push(context, MaterialPageRoute(
-                          builder: (_) => const IphoneAlertsSetupPage(),
-                        ));
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const IphoneAlertsSetupPage(),
+                          ),
+                        );
                         return;
                       }
                       if (value == 'iphoneAlerts') {
-                        Navigator.push(context, MaterialPageRoute(
-                          builder: (_) => const IphoneAlertsTestPage(),
-                        ));
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const IphoneAlertsTestPage(),
+                          ),
+                        );
                         return;
                       }
                       _confirmSignOut();
                     },
                     itemBuilder: (_) => [
+                      const PopupMenuItem(
+                        value: 'widgetGuide',
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.widgets_outlined,
+                              size: 19,
+                              color: Colors.black54,
+                            ),
+                            SizedBox(width: 12),
+                            Text('Add home-screen widget'),
+                          ],
+                        ),
+                      ),
                       if (Platform.isIOS)
                         const PopupMenuItem(
                           value: 'iphoneSetup',
