@@ -1,6 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
+
 import '../firebase network/sms_service.dart';
+import 'alert_source.dart';
 
 /// Reads the inbox once per app session, without anything waiting on it.
 ///
@@ -38,20 +41,35 @@ class BackgroundScan {
     if (_started) return;
     _started = true;
     unawaited(_run());
-  }
-
-  static Future<void> _run() async {
-    try {
-      _lastResult = await SmsService().getSmsMessages();
-    } catch (e) {
-      // ignore: avoid_print
-      print('Background scan failed: $e');
+    if (!AlertSource.readsInbox) {
+      // On iPhone, alerts are handed in while the app is in the background,
+      // so coming back to it is when there is something new to record.
+      _resumeListener ??= AppLifecycleListener(onResume: () => unawaited(_run()));
     }
   }
+
+  static AppLifecycleListener? _resumeListener;
+
+  /// The run in progress, so a resume during a scan joins it instead of
+  /// starting a second one over the same alerts.
+  static Future<void>? _inFlight;
+
+  static Future<void> _run() => _inFlight ??= () async {
+        try {
+          _lastResult = await SmsService().getSmsMessages();
+        } catch (e) {
+          // ignore: avoid_print
+          print('Background scan failed: $e');
+        } finally {
+          _inFlight = null;
+        }
+      }();
 
   /// Allows a fresh scan, after a sign-out or a granted permission.
   static void reset() {
     _started = false;
     _lastResult = null;
+    _resumeListener?.dispose();
+    _resumeListener = null;
   }
 }

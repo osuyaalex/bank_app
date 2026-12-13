@@ -25,6 +25,7 @@
 library;
 
 import 'dart:async';
+import 'package:banking_app/data/alert_source.dart';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -185,7 +186,7 @@ class _SortFlowPageState extends State<SortFlowPage> {
 
   Future<bool> _readSmsPermission() async {
     try {
-      return await Permission.sms.isGranted;
+      return await AlertSource.hasAccess();
     } catch (_) {
       // Assume granted rather than accusing the user of withholding access
       // because a platform call failed.
@@ -572,7 +573,9 @@ class _SortFlowPageState extends State<SortFlowPage> {
     }
 
     final r = _readability;
-    final nothingReadable = r != null && r.parsed == 0 && _rows.isEmpty;
+    // See the batch screen: iPhone has no inbox to measure.
+    final nothingReadable = AlertSource.readsInbox &&
+        r != null && r.parsed == 0 && _rows.isEmpty;
     if (!_smsGranted || nothingReadable) {
       return UnreadableSmsView(
         permissionGranted: _smsGranted,

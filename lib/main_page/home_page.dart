@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'package:banking_app/data/alert_source.dart';
+import 'dart:io' show Platform;
+import 'iphone_alerts_test_page.dart';
 import 'widget/scanning_view.dart';
 import 'package:banking_app/data/background_scan.dart';
 import 'package:banking_app/data/budget_status.dart';
@@ -699,7 +702,7 @@ class _HomePageState extends State<HomePage> {
 
     // Asked separately, because the scan is no longer the thing that reports
     // it. Cheap, and it is the one outcome the user has to act on.
-    if (!await Permission.sms.isGranted && mounted) {
+    if (!await AlertSource.hasAccess() && mounted) {
       snack(
         context,
         'Your SMS is required for the tracking process. Please enable SMS permissions in the app settings.',
@@ -903,10 +906,31 @@ class _HomePageState extends State<HomePage> {
                         _offerToShareFormat();
                         return;
                       }
+                      if (value == 'iphoneAlerts') {
+                        Navigator.push(context, MaterialPageRoute(
+                          builder: (_) => const IphoneAlertsTestPage(),
+                        ));
+                        return;
+                      }
                       _confirmSignOut();
                     },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(
+                    itemBuilder: (_) => [
+                      if (Platform.isIOS)
+                        const PopupMenuItem(
+                          value: 'iphoneAlerts',
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.sms_outlined,
+                                size: 19,
+                                color: Colors.black54,
+                              ),
+                              SizedBox(width: 12),
+                              Text('iPhone alerts (test)'),
+                            ],
+                          ),
+                        ),
+                      const PopupMenuItem(
                         value: 'reminders',
                         child: Row(
                           children: [
@@ -920,7 +944,7 @@ class _HomePageState extends State<HomePage> {
                           ],
                         ),
                       ),
-                      PopupMenuItem(
+                      const PopupMenuItem(
                         value: 'format',
                         child: Row(
                           children: [
@@ -934,7 +958,7 @@ class _HomePageState extends State<HomePage> {
                           ],
                         ),
                       ),
-                      PopupMenuItem(
+                      const PopupMenuItem(
                         value: 'signout',
                         child: Row(
                           children: [
