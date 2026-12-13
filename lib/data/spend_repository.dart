@@ -658,26 +658,38 @@ class SpendRepository {
       }
     }
 
-    await db.runTransaction((tx) async {
-      final legacy = await tx.get(_legacyMonth);
-      if (!legacy.exists) return;
-      final items = List<dynamic>.from(legacy.data()?['listItems'] ?? const []);
-      for (final item in items) {
-        if (item is! Map || item['name'] == null) continue;
-        final id = slugifyCategory(item['name'].toString());
-        // totalAmountSpent is now the whole month, today included -- it is no
-        // longer "what the reset has rolled up so far".
-        item['totalAmountSpent'] = byCategory[id] ?? 0.0;
-        item['dailySpend'] = todayByCategory[id] ?? 0.0;
-      }
-      tx.update(_legacyMonth,
-          {'listItems': items, 'monthlySpend': monthTotal});
-    });
-
-    await monthRef(key)
-        .set({'spend': byCategory, 'charges': charges}, SetOptions(merge: true));
-    await _warnOnNewlyOverBudget(key, byCategory);
-    await _publishToWidget(key, monthTotal, lastPayment);
+    // The four steps below each need only the totals worked out above, not
+    // one another, so they run side by side. One after another they were
+    // four Firestore round trips back to back -- measured at 2.2-3.2 s of a
+    // 3.4-4.3 s iPhone alert import -- and the slowest alone sets the pace
+    // now. Every path that changes a transaction ends here, so a tag, a scan
+    // and a correction all get the same saving.
+    //
+    // Future.wait lets every step finish before reporting a failure, so a
+    // failed legacy write no longer stops the new totals being written.
+    // The over-budget check and the widget never throw.
+    await Future.wait([
+      db.runTransaction((tx) async {
+        final legacy = await tx.get(_legacyMonth);
+        if (!legacy.exists) return;
+        final items =
+            List<dynamic>.from(legacy.data()?['listItems'] ?? const []);
+        for (final item in items) {
+          if (item is! Map || item['name'] == null) continue;
+          final id = slugifyCategory(item['name'].toString());
+          // totalAmountSpent is now the whole month, today included -- it is
+          // no longer "what the reset has rolled up so far".
+          item['totalAmountSpent'] = byCategory[id] ?? 0.0;
+          item['dailySpend'] = todayByCategory[id] ?? 0.0;
+        }
+        tx.update(_legacyMonth,
+            {'listItems': items, 'monthlySpend': monthTotal});
+      }),
+      monthRef(key).set(
+          {'spend': byCategory, 'charges': charges}, SetOptions(merge: true)),
+      _warnOnNewlyOverBudget(key, byCategory),
+      _publishToWidget(key, monthTotal, lastPayment),
+    ]);
     return monthTotal;
   }
 
